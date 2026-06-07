@@ -8,6 +8,7 @@ import (
 
 	"github.com/gastrader/firecracker-sandbox/internal/config"
 	"github.com/gastrader/firecracker-sandbox/internal/fc"
+	"github.com/gastrader/firecracker-sandbox/internal/layers"
 	ivsock "github.com/gastrader/firecracker-sandbox/internal/vsock"
 )
 
@@ -17,16 +18,38 @@ func main() {
 		log.Fatalf("config: %v", err)
 	}
 
+	// Set up the content-addressed layer cache and compose a dm-snapshot COW device for this VM.
+	composer, err := layers.NewComposer(
+		cfg.RootfsPath,
+		cfg.LayerCacheDir,
+		cfg.LayerCacheMaxMB*1024*1024,
+		cfg.LayerCOWMaxMB,
+	)
+	if err != nil {
+		log.Fatalf("layer composer: %v", err)
+	}
+
+	vmID := fmt.Sprintf("%d", time.Now().UnixNano())
+
+	// Pass code files here for deployments that inject user code.
+	var codeFiles []layers.FileEntry
+
+	rootfsDevice, cleanupLayers, err := composer.Compose(vmID, codeFiles)
+	if err != nil {
+		log.Fatalf("compose layers: %v", err)
+	}
+	defer cleanupLayers() 
+
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	m := fc.NewMachine(fc.Config{
 		SocketPath: cfg.SocketPath,
 		KernelPath: cfg.KernelPath,
-		RootfsPath: cfg.RootfsPath,
+		RootfsPath: rootfsDevice, // /dev/mapper/vm-<id> — COW view of base
 		VsockUDS:   cfg.VsockUDS,
 		GuestCID:   cfg.GuestCID,
-		Ephemeral:  true,
+		Ephemeral:  false, // layer system owns the COW lifecycle
 		Net: &fc.NetworkConfig{
 			TAPName:      cfg.TAPName,
 			HostIP:       cfg.HostIP,
