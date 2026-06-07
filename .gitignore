@@ -1,0 +1,5 @@
+.env
+*.md
+!README.md
+/secret
+./secret/*
