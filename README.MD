@@ -12,46 +12,6 @@ A Go orchestrator that boots ephemeral Firecracker microVMs on demand, executes 
 
 ---
 
-## Architecture
-
-```
-┌─────────────────────────────────────────────────────┐
-│  Host (WSL2 / Linux)                                 │
-│                                                      │
-│  go run main.go                                      │
-│       │                                              │
-│       ├─ spawns ──► firecracker (REST API over UDS)  │
-│       │               └─ /tmp/fc.socket              │
-│       │               └─ /tmp/fc-vsock.sock          │
-│       │                                              │
-│       ├─ PUT /boot-source   (kernel path + args)     │
-│       ├─ PUT /drives/rootfs (ephemeral ext4 copy)    │
-│       ├─ PUT /vsock         (CID=3, uds proxy)       │
-│       ├─ PUT /network-interfaces/eth0 (TAP device)   │
-│       └─ PUT /actions       (InstanceStart)          │
-│                                                      │
-│  iptables chain SB-TAP0                              │
-│       RELATED,ESTABLISHED → ACCEPT                   │
-│       tcp/udp dport 443   → ACCEPT  (HTTPS allowed)  │
-│       tcp/udp dport 53    → ACCEPT  (DNS allowed)    │
-│       everything else     → DROP                     │
-│                                                      │
-└───────────────────┬─────────────────────────────────┘
-                    │ KVM hardware virtualization
-┌───────────────────▼─────────────────────────────────┐
-│  Guest microVM (Ubuntu 18.04, kernel 4.14.174)       │
-│                                                      │
-│  systemd starts agent on boot                        │
-│  agent listens on AF_VSOCK port 52525                │
-│                                                      │
-│  ← {"command": ["uname", "-a"]}                      │
-│  → {"stdout": "Linux ...", "exit_code": 0}           │
-│                                                      │
-│  eth0: 172.20.0.2/24  (gateway 172.20.0.1)           │
-│  DNS:  8.8.8.8                                       │
-└─────────────────────────────────────────────────────┘
-```
-
 **Host-to-guest communication** uses Firecracker's vsock proxy: the host dials a Unix domain socket (`uds_path`), sends `CONNECT <port>\n`, and gets back a `net.Conn` to the guest agent - no AF_VSOCK needed on the host side.
 
 ---
