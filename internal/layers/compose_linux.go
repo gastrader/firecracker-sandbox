@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"log"
 	"os"
 	"os/exec"
 	"path"
@@ -87,11 +88,13 @@ func (c *Composer) acquireBase() (string, error) {
 	c.baseMu.Lock()
 	defer c.baseMu.Unlock()
 	if c.baseLoop == "" {
+		log.Printf("layers: attaching base image as read-only loop device")
 		loop, err := losetupAttach(c.basePath, true)
 		if err != nil {
 			return "", err
 		}
 		c.baseLoop = loop
+		log.Printf("layers: base loop device → %s", c.baseLoop)
 	}
 	c.baseRefs++
 	return c.baseLoop, nil
@@ -107,14 +110,15 @@ func (c *Composer) releaseBase() {
 	}
 }
 
-// buildCodeLayer returns the cached ext4 path for the given files, building it
-// from scratch on a cache miss.
+// buildCodeLayer returns the cached ext4 path for the given files
 func (c *Composer) buildCodeLayer(files []FileEntry) (string, error) {
 	hash := hashFiles(files)
 	if c.cache.Has(hash) {
+		log.Printf("layers: cache hit  hash=%s", hash[:16])
 		c.cache.Touch(hash)
 		return c.cache.Path(hash), nil
 	}
+	log.Printf("layers: cache miss hash=%s — building ext4 from %d file(s)", hash[:16], len(files))
 
 	// Write files into a temp source directory for mkfs.ext4 -d.
 	tmpDir, err := os.MkdirTemp("", "codelayer-src-*")
@@ -139,13 +143,11 @@ func (c *Composer) buildCodeLayer(files []FileEntry) (string, error) {
 	if err := buildExt4(tmpDir, imgPath, estimateExt4Size(files)); err != nil {
 		return "", err
 	}
+	log.Printf("layers: cached     hash=%s → %s", hash[:16], imgPath)
 
-	// Evict after writing so the new entry is counted.
 	c.cache.Evict()
 	return imgPath, nil
 }
-
-// ─── vm snapshot ──────────────────────────────────────────────────────────────
 
 // vmSnapshot wraps a dm-snapshot COW device for a single VM lifetime.
 type vmSnapshot struct {
@@ -156,12 +158,10 @@ type vmSnapshot struct {
 }
 
 // newVMSnapshot creates the COW file, attaches it as a loop device, creates the
-// dm-snapshot over baseLoop, and (if provided) pre-populates it with the code
-// layer files.
+// dm-snapshot over baseLoop, and pre-populates it with the code layer files.
 func newVMSnapshot(id, baseLoop, codeLayerPath string, cowMaxMB int64) (*vmSnapshot, error) {
 	cowPath := fmt.Sprintf("/tmp/vm-%s-cow", id)
 
-	// Sparse file — actual disk usage grows only as the VM writes.
 	if err := truncateSparse(cowPath, cowMaxMB*1024*1024); err != nil {
 		return nil, fmt.Errorf("create COW file: %w", err)
 	}

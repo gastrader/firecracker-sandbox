@@ -31,8 +31,10 @@ func main() {
 
 	vmID := fmt.Sprintf("%d", time.Now().UnixNano())
 
-	// Pass code files here for deployments that inject user code.
-	var codeFiles []layers.FileEntry
+	// Code files to inject into the VM rootfs via the content-addressed cache.
+	codeFiles := []layers.FileEntry{
+		{Path: "/app/hello.py", Content: []byte(`print("hello from code layer!")`), Mode: 0o644},
+	}
 
 	rootfsDevice, cleanupLayers, err := composer.Compose(vmID, codeFiles)
 	if err != nil {
