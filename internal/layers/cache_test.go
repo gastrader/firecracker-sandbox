@@ -23,8 +23,7 @@ func TestDiskCacheHasHit(t *testing.T) {
 	}
 }
 
-// TestDiskCacheEvictOldest verifies that the LRU entry is removed when the
-// cache is over its size limit.
+// TestDiskCacheEvictOldest verifies that the LRU entry is removed 
 func TestDiskCacheEvictOldest(t *testing.T) {
 	c, _ := NewDiskCache(t.TempDir(), 2) // 2-byte limit; each file is 1 byte
 

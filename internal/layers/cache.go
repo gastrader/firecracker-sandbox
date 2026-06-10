@@ -10,8 +10,7 @@ import (
 )
 
 // DiskCache is a content-addressed store of .ext4 layer images.
-// Files live at <dir>/<sha256hex>.ext4 and are evicted LRU-first when the
-// total on-disk size exceeds maxBytes.
+// Files live at <dir>/<sha256hex>.ext4 
 type DiskCache struct {
 	dir     string
 	maxSize int64

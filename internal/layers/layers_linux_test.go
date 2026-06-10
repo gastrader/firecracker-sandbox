@@ -8,8 +8,6 @@ import (
 	"testing"
 )
 
-// ─── hashFiles ───────────────────────────────────────────────────────────────
-
 func TestHashFilesIsDeterministic(t *testing.T) {
 	files := []FileEntry{
 		{Path: "/app/main.py", Content: []byte("print('hello')"), Mode: 0o644},

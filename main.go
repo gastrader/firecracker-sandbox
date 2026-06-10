@@ -81,8 +81,8 @@ func main() {
 		{"uname", "-a"},
 		{"ip", "addr", "show", "eth0"},
 		{"ip", "route"},
-		{"bash", "-c", "timeout 5 bash -c 'exec 3<>/dev/tcp/8.8.8.8/443' 2>/dev/null && echo 'port 443 (HTTPS): OPEN' || echo 'port 443 (HTTPS): BLOCKED'"},
-		{"bash", "-c", "timeout 5 bash -c 'exec 3<>/dev/tcp/8.8.8.8/80'  2>/dev/null && echo 'port 80  (HTTP):  OPEN' || echo 'port 80  (HTTP):  BLOCKED'"},
+		{"bash", "-c", "timeout 5 bash -c 'exec 3<>/dev/tcp/8.8.8.8/443'  2>/dev/null && echo 'port 443 (HTTPS): OPEN' || echo 'port 443 (HTTPS): BLOCKED'"},
+		{"bash", "-c", "timeout 5 bash -c 'exec 3<>/dev/tcp/1.1.1.1/80'  2>/dev/null && echo 'port 80  (HTTP):  OPEN' || echo 'port 80  (HTTP):  BLOCKED'"},
 	} {
 		result, err := guest.Exec(cmd)
 		if err != nil {

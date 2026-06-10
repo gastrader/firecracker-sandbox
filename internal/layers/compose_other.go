@@ -5,7 +5,6 @@ package layers
 import "errors"
 
 // Composer is a compile-time stub on non-Linux platforms.
-// The full implementation lives in compose_linux.go.
 type Composer struct{}
 
 func NewComposer(baseImagePath, cacheDir string, cacheMaxBytes, cowMaxMB int64) (*Composer, error) {

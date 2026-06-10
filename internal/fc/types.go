@@ -2,11 +2,11 @@ package fc
 
 type Config struct {
 	SocketPath string // e.g. /tmp/fc.socket
-	KernelPath string // must be absolute — relative paths cause API 400
-	RootfsPath string // must be absolute — relative paths cause API 400
+	KernelPath string // must be absolute
+	RootfsPath string // must be absolute
 	VsockUDS   string // host-side Unix socket Firecracker creates for vsock proxy
 	GuestCID   uint32 // 3 is conventional for a single VM
-	Ephemeral  bool   // boot from a sparse copy; base image is never modified
+	Ephemeral  bool   // boot from a sparse copy
 	Net        *NetworkConfig // nil = no guest networking
 }
 
@@ -16,7 +16,7 @@ type NetworkConfig struct {
 	GuestIP      string
 	GuestMAC     string
 	HostIface    string   // outbound interface for NAT, e.g. "eth0"
-	AllowedPorts []uint16 // TCP+UDP ports the guest may reach outbound; nil = unrestricted
+	AllowedPorts []uint16
 }
 
 type BootSource struct {

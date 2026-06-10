@@ -20,10 +20,6 @@ import (
 
 // Composer orchestrates the content-addressed layer cache and per-VM dm-snapshot
 // COW devices to assemble a rootfs without copying the 300 MB base image.
-//
-// Call Compose() before fc.NewMachine; pass the returned devicePath as
-// Config.RootfsPath with Ephemeral=false.  Call cleanup() after m.Stop()
-// so the block device is released before dm-snapshot teardown.
 type Composer struct {
 	basePath string
 	cache    *DiskCache
@@ -128,7 +124,6 @@ func (c *Composer) buildCodeLayer(files []FileEntry) (string, error) {
 	defer os.RemoveAll(tmpDir)
 
 	for _, f := range files {
-		// Normalise to an absolute path then strip leading slash.
 		rel := path.Clean("/" + f.Path)[1:]
 		dst := filepath.Join(tmpDir, filepath.FromSlash(rel))
 		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
