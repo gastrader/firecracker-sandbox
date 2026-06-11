@@ -47,8 +47,6 @@ func TestHashFilesDifferentPathGivesDifferentHash(t *testing.T) {
 	}
 }
 
-// ─── buildCodeLayer ──────────────────────────────────────────────────────────
-
 // TestBuildCodeLayerCacheHit verifies that a pre-populated cache entry is
 // returned without invoking mkfs.ext4 (the fake file content is preserved).
 func TestBuildCodeLayerCacheHit(t *testing.T) {
