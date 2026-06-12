@@ -21,6 +21,11 @@ type Config struct {
 	GuestMAC   string
 	HostIface  string
 	AllowedPorts []uint16
+
+	// Layer cache settings (used by internal/layers).
+	LayerCacheDir   string // default /var/cache/sandbox
+	LayerCacheMaxMB int64  // max total MiB for cached code-layer images
+	LayerCOWMaxMB   int64  // per-VM COW sparse file size in MiB
 }
 
 func Load(path string) (*Config, error) {
@@ -41,6 +46,10 @@ func Load(path string) (*Config, error) {
 		GuestMAC:     getenv("GUEST_MAC", "AA:FC:00:00:00:01"),
 		HostIface:    getenv("HOST_IFACE", "eth0"),
 		AllowedPorts: parsePortList(getenv("ALLOWED_PORTS", "53,443")),
+
+		LayerCacheDir:   getenv("LAYER_CACHE_DIR", "/var/cache/sandbox"),
+		LayerCacheMaxMB: int64(getenvInt("LAYER_CACHE_MAX_MB", 4096)),
+		LayerCOWMaxMB:   int64(getenvInt("LAYER_COW_MAX_MB", 512)),
 	}
 
 	if cfg.KernelPath == "" {

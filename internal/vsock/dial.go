@@ -33,9 +33,7 @@ func tryDial(udsPath string, port uint32) (net.Conn, error) {
 		return nil, err
 	}
 
-	// Firecracker vsock handshake:
-	// host writes  "CONNECT <port>\n"
-	// Firecracker  replies "OK <assigned-host-port>\n"
+	// Firecracker vsock handshake
 	conn.SetDeadline(time.Now().Add(time.Second))
 	if _, err := fmt.Fprintf(conn, "CONNECT %d\n", port); err != nil {
 		conn.Close()
